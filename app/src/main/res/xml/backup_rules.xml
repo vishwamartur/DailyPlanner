@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Planner tasks and paint stock/order notes are stored in daily_planner.xml. -->
+    <include domain="sharedpref" path="daily_planner.xml" />
+</full-backup-content>
