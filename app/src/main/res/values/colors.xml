@@ -1,0 +1,8 @@
+<resources>
+    <color name="planner_primary">#5B5FE8</color>
+    <color name="planner_primary_dark">#4549C7</color>
+    <color name="planner_background">#EFF3FC</color>
+    <color name="planner_ink">#1A2337</color>
+    <color name="planner_muted">#707C92</color>
+    <color name="launcher_background">#5B5FE8</color>
+</resources>

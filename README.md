@@ -1,33 +1,40 @@
 # Daily Planner for Android
 
-A standalone native Android app with daily planning, follow-up tracking, paint stock/order notes, local persistence, reminders, and a home-screen widget.
+A native Android planner for daily tasks, customer follow-ups, paint inventory and purchase-order notes. The refreshed interface uses a premium glass-inspired visual system with translucent surfaces, soft gradients, rounded cards and an adaptive launcher icon.
 
 ## Requirements
-- Android Studio Ladybug or newer
 - JDK 17
-- Android SDK 35
+- Android SDK Platform 36
+- Android Gradle Plugin 8.9.1 / Gradle 8.11.1
+- Android 8.0 (API 26) or newer
 
 ## Build
-1. Open this folder in Android Studio.
-2. Allow Gradle sync.
-3. Run the `app` configuration on an Android 8.0+ device.
+1. Open this repository in Android Studio.
+2. Install Android SDK Platform 36 and Build Tools 36.0.0.
+3. Sync Gradle and run the `app` configuration on a device or emulator.
 4. Long-press the home screen, choose Widgets, and add **Daily Planner**.
 
 ## Current functionality
-- Add plans and follow-ups with date and normal/high priority.
+- Daily dashboard with task completion progress and summary metrics.
+- Add plans and follow-ups with date, priority and optional reminder.
 - Mark tasks complete and delete items.
-- See today's tasks, pending follow-ups, and a tomorrow preview.
-- Track paint stock and purchase orders for Asian Paints, Birla Opus, and other brands.
-- Record product name, variant/shade/pack size, stock remaining, stock status, quantity to order, and supplier notes.
-- Highlight low-stock and out-of-stock products; mark an item as order placed.
-- Home-screen widget showing today's task progress and pending follow-ups.
-- Optional local reminder notification using AlarmManager.
-- Local persistence using SharedPreferences; no account or network required.
+- Today, tomorrow and custom-date schedule views.
+- Track paint stock and purchase-order notes for Asian Paints, Birla Opus and other brands.
+- Record product, variant/shade/pack size, stock remaining, status, order quantity and supplier notes.
+- Prioritize out-of-stock and low-stock products; mark orders as placed.
+- Home-screen widget and local reminder notifications.
+- Local SharedPreferences persistence; no account or network required.
+
+## Design and platform support
+- Glass-inspired cards and gradient dashboard, with accessible text contrast and touch targets.
+- Adaptive launcher icon with Android themed monochrome icon support.
+- Edge-to-edge system-bar insets and modern navigation-bar treatment.
+- Compiles and targets API 36, with minimum API 26 support. Android 17 (API 37) runtime behavior still requires device/emulator validation; targeting API 36 does not replace Android 17 compatibility testing.
 
 ## Next engineering steps
 - Add automated unit and instrumentation tests.
 - Replace JSON SharedPreferences storage with Room for larger datasets and migrations.
 - Add edit/reschedule flows and follow-up snooze.
 - Add widget task-completion controls.
-- Rebuild reminder alarms after reboot by persisting/re-registering scheduled alarms.
-- Validate widget behavior across launchers and Android OEM battery policies.
+- Rebuild reminder alarms after reboot.
+- Validate on Android 17 and representative OEM launchers.
