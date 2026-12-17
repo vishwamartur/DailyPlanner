@@ -36,7 +36,7 @@ object PlannerStore {
         return result
     }
 
-    fun saveStock(context: Context, notes: List<InventoryNote>) {
+    fun saveStock(context: Context, notes: List<InventoryNote>, syncCloud: Boolean = true) {
         val array = JSONArray()
         notes.forEach { n ->
             array.put(JSONObject().apply {
@@ -53,6 +53,10 @@ object PlannerStore {
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(STOCK_KEY, array.toString()).apply()
+        if (syncCloud && com.google.firebase.FirebaseApp.getApps(context).isNotEmpty() &&
+            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null) {
+            FirebaseCloudStore.replaceStock(notes)
+        }
     }
 
     fun addStock(context: Context, note: InventoryNote) {
@@ -79,7 +83,7 @@ object PlannerStore {
         return result
     }
 
-    fun save(context: Context, items: List<PlannerTask>) {
+    fun save(context: Context, items: List<PlannerTask>, syncCloud: Boolean = true) {
         val array = JSONArray()
         items.forEach { t ->
             array.put(JSONObject().apply {
@@ -90,6 +94,10 @@ object PlannerStore {
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, array.toString()).apply()
         PlannerWidgetProvider.refresh(context)
+        if (syncCloud && com.google.firebase.FirebaseApp.getApps(context).isNotEmpty() &&
+            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null) {
+            FirebaseCloudStore.replaceTasks(items)
+        }
     }
 
     fun add(context: Context, title: String, day: LocalDate, type: String, priority: String, dueAt: Long, note: String) {
