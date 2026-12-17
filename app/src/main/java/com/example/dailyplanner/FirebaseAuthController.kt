@@ -1,6 +1,7 @@
 package com.example.dailyplanner
 
 import android.app.Activity
+import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -48,7 +49,7 @@ class FirebaseAuthController(
             activity,
             request,
             null,
-            activity.mainExecutor,
+            ContextCompat.getMainExecutor(activity),
             object : androidx.credentials.CredentialManagerCallback<
                 androidx.credentials.GetCredentialResponse,
                 GetCredentialException
