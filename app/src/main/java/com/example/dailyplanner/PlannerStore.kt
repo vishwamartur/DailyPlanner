@@ -11,6 +11,56 @@ object PlannerStore {
     private const val KEY = "items"
     private const val STOCK_KEY = "stock_notes"
 
+
+    fun allStock(context: Context): MutableList<InventoryNote> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(STOCK_KEY, "[]") ?: "[]"
+        val result = mutableListOf<InventoryNote>()
+        try {
+            val array = JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val o = array.getJSONObject(i)
+                result += InventoryNote(
+                    id = o.optString("id"),
+                    brand = o.optString("brand"),
+                    product = o.optString("product"),
+                    variant = o.optString("variant"),
+                    quantityLeft = o.optString("quantityLeft"),
+                    status = o.optString("status", "LOW_STOCK"),
+                    orderQuantity = o.optString("orderQuantity"),
+                    note = o.optString("note"),
+                    updatedAt = o.optLong("updatedAt")
+                )
+            }
+        } catch (_: Exception) { }
+        return result
+    }
+
+    fun saveStock(context: Context, notes: List<InventoryNote>) {
+        val array = JSONArray()
+        notes.forEach { n ->
+            array.put(JSONObject().apply {
+                put("id", n.id)
+                put("brand", n.brand)
+                put("product", n.product)
+                put("variant", n.variant)
+                put("quantityLeft", n.quantityLeft)
+                put("status", n.status)
+                put("orderQuantity", n.orderQuantity)
+                put("note", n.note)
+                put("updatedAt", n.updatedAt)
+            })
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(STOCK_KEY, array.toString()).apply()
+    }
+
+    fun addStock(context: Context, note: InventoryNote) {
+        val notes = allStock(context)
+        notes.add(0, note)
+        saveStock(context, notes)
+    }
+
     fun all(context: Context): MutableList<PlannerTask> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
         val result = mutableListOf<PlannerTask>()
