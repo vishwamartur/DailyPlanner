@@ -9,6 +9,7 @@ import java.util.UUID
 object PlannerStore {
     private const val PREFS = "daily_planner"
     private const val KEY = "items"
+    private const val STOCK_KEY = "stock_notes"
 
     fun all(context: Context): MutableList<PlannerTask> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
