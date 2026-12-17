@@ -38,3 +38,10 @@ A native Android planner for daily tasks, customer follow-ups, paint inventory a
 - Add widget task-completion controls.
 - Rebuild reminder alarms after reboot.
 - Validate on Android 17 and representative OEM launchers.
+
+## Data storage, backup and restore
+- Tasks, follow-ups and paint stock/order notes are stored locally on the device in the app's private SharedPreferences file (`daily_planner.xml`).
+- Android Auto Backup is enabled for this data, including cloud backup and device-to-device transfer.
+- On a supported Android setup, reinstalling the app or setting up a replacement device can restore the backed-up data automatically when the same Google account is used and Android backup/restore is enabled.
+- Restore is controlled by Android and may happen during device setup or first install; it is not guaranteed to be immediate or available on every OEM/device.
+- Uninstalling normally deletes the app's local private data. If Android backup is disabled, unavailable, or has not completed a backup, the data cannot be recovered automatically. For important business inventory records, keep a separate export/backup option as an additional safeguard.
