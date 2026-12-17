@@ -6,11 +6,14 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.util.UUID
 
+/**
+ * Local-first persistence for planner tasks and paint inventory notes.
+ * Writes are stored on-device and never depend on network services.
+ */
 object PlannerStore {
     private const val PREFS = "daily_planner"
     private const val KEY = "items"
     private const val STOCK_KEY = "stock_notes"
-
 
     fun allStock(context: Context): MutableList<InventoryNote> {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -36,7 +39,7 @@ object PlannerStore {
         return result
     }
 
-    fun saveStock(context: Context, notes: List<InventoryNote>, syncCloud: Boolean = true) {
+    fun saveStock(context: Context, notes: List<InventoryNote>) {
         val array = JSONArray()
         notes.forEach { n ->
             array.put(JSONObject().apply {
@@ -53,10 +56,6 @@ object PlannerStore {
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(STOCK_KEY, array.toString()).apply()
-        if (syncCloud && com.google.firebase.FirebaseApp.getApps(context).isNotEmpty() &&
-            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null) {
-            FirebaseCloudStore.replaceStock(notes)
-        }
     }
 
     fun addStock(context: Context, note: InventoryNote) {
@@ -66,7 +65,8 @@ object PlannerStore {
     }
 
     fun all(context: Context): MutableList<PlannerTask> {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]") ?: "[]"
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY, "[]") ?: "[]"
         val result = mutableListOf<PlannerTask>()
         try {
             val array = JSONArray(raw)
@@ -83,21 +83,23 @@ object PlannerStore {
         return result
     }
 
-    fun save(context: Context, items: List<PlannerTask>, syncCloud: Boolean = true) {
+    fun save(context: Context, items: List<PlannerTask>) {
         val array = JSONArray()
         items.forEach { t ->
             array.put(JSONObject().apply {
-                put("id", t.id); put("title", t.title); put("day", t.day)
-                put("type", t.type); put("done", t.done); put("priority", t.priority)
-                put("dueAt", t.dueAt); put("note", t.note)
+                put("id", t.id)
+                put("title", t.title)
+                put("day", t.day)
+                put("type", t.type)
+                put("done", t.done)
+                put("priority", t.priority)
+                put("dueAt", t.dueAt)
+                put("note", t.note)
             })
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, array.toString()).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, array.toString()).apply()
         PlannerWidgetProvider.refresh(context)
-        if (syncCloud && com.google.firebase.FirebaseApp.getApps(context).isNotEmpty() &&
-            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null) {
-            FirebaseCloudStore.replaceTasks(items)
-        }
     }
 
     fun add(context: Context, title: String, day: LocalDate, type: String, priority: String, dueAt: Long, note: String) {
