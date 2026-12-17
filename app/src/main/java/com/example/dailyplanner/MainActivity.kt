@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -22,6 +23,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.UUID
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * DailyPlanner's native glass dashboard.
@@ -40,6 +43,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (FirebaseApp.getApps(this).isNotEmpty() && FirebaseAuth.getInstance().currentUser == null) {
+            startActivity(Intent(this, FirebaseSignInActivity::class.java))
+            finish()
+            return
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -77,6 +85,16 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         render()
+        if (FirebaseApp.getApps(this).isNotEmpty() && FirebaseAuth.getInstance().currentUser != null) {
+            FirebaseCloudStore.syncLocalData(this) { result ->
+                runOnUiThread {
+                    result.onFailure {
+                        Toast.makeText(this, "Cloud sync unavailable. Your local data is still available.", Toast.LENGTH_LONG).show()
+                    }
+                    render()
+                }
+            }
+        }
     }
 
     private fun requestNotificationPermission() {
