@@ -146,7 +146,7 @@ class MainActivity : Activity() {
 
         val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         actionButton(actionRow, "＋  Add plan", true) { showAddDialog() }
-        actionButton(actionRow, "＋  Stock note", false) { showStockDialog() }
+        actionButton(actionRow, "＋  Quick stock note", false) { showStockDialog() }
         content.addView(actionRow)
         space(24)
 
@@ -213,17 +213,20 @@ class MainActivity : Activity() {
         }
         if (stockNotes.isEmpty()) emptyCard("Your stock list starts here", "Track Asian Paints, Birla Opus and other products that need reordering.")
         stockNotes.forEach { item ->
-            val card = glassCard()
+            val card = glassCard(14)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            label(info, item.product, 15, ink, true, 2)
-            label(info, item.brand + if (item.variant.isNotBlank()) "  ·  ${item.variant}" else "", 12, muted, false, 2)
-            label(info, "Available: ${item.quantityLeft.ifBlank { "Not set" }}", 12, muted, false, 2)
-            if (item.orderQuantity.isNotBlank()) label(info, "Order: ${item.orderQuantity}", 12, muted, false, 0)
+            label(info, item.product, 15, ink, true, 3)
+            val detail = buildString {
+                append(item.brand)
+                if (item.variant.isNotBlank()) append(" · ").append(item.variant)
+                if (item.quantityLeft.isNotBlank()) append(" · Left: ").append(item.quantityLeft)
+            }
+            label(info, detail, 11, muted, false, 0)
             row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
             val status = when (item.status) {
-                "OUT_OF_STOCK" -> "OUT OF STOCK"
-                "LOW_STOCK" -> "LOW STOCK"
+                "OUT_OF_STOCK" -> "OUT"
+                "LOW_STOCK" -> "LOW"
                 "ORDERED" -> "ORDERED"
                 else -> "IN STOCK"
             }
@@ -234,9 +237,8 @@ class MainActivity : Activity() {
                 else -> Color.rgb(39, 148, 119)
             })
             card.addView(row)
-            if (item.note.isNotBlank()) label(card, item.note, 12, muted, false, 8)
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
-            if (item.status != "ORDERED") textAction(actions, "Mark ordered") {
+            if (item.status != "ORDERED") textAction(actions, "✓ Ordered") {
                 PlannerStore.saveStock(this@MainActivity, PlannerStore.allStock(this@MainActivity).map {
                     if (it.id == item.id) it.copy(status = "ORDERED", updatedAt = System.currentTimeMillis()) else it
                 })
@@ -253,37 +255,87 @@ class MainActivity : Activity() {
         label(content, "DAILY PLANNER  ·  SIMPLE DAYS, CLEAR MINDS", 10, muted, true, 8)
     }
 
+    /**
+     * Fast stock note: only product, brand and status are required.
+     * Extra details stay hidden until the user asks for them.
+     */
     private fun showStockDialog() {
         val box = dialogContainer()
+        label(box, "Just add what is running low. You can add details later.", 12, muted, false, 10)
+
+        val product = field("Product name (e.g. Royale, Apex, putty)")
         val brand = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
                 listOf("Asian Paints", "Birla Opus", "Other"))
         }
-        val product = field("Product name (e.g. Royale, Apex, putty)")
-        val variant = field("Variant / shade / pack size")
-        val quantityLeft = field("Current stock left")
         val status = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf("Low stock", "Out of stock", "In stock", "Order placed"))
+                listOf("Running low", "Out of stock", "Order placed", "In stock"))
         }
-        val orderQuantity = field("Quantity to order")
-        val note = field("Supplier / customer / other notes")
-        listOf<View>(brand, product, variant, quantityLeft, status, orderQuantity, note).forEach { box.addView(it) }
-        android.app.AlertDialog.Builder(this).setTitle("New stock / order note").setView(box)
-            .setNegativeButton("Cancel", null).setPositiveButton("Save note") { _, _ ->
-                val name = product.text.toString().trim()
-                if (name.isNotEmpty()) {
-                    val state = when (status.selectedItemPosition) {
-                        1 -> "OUT_OF_STOCK"; 2 -> "IN_STOCK"; 3 -> "ORDERED"; else -> "LOW_STOCK"
+
+        val moreToggle = CheckBox(this).apply {
+            text = "Add more details (optional)"
+            textSize = 13f
+            setTextColor(ink)
+        }
+        val extra = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val variant = field("Shade / pack size (optional)")
+        val quantityLeft = field("How much stock is left? (optional)")
+        val orderQuantity = field("How much to order? (optional)")
+        val note = field("Supplier or other note (optional)")
+        listOf<View>(variant, quantityLeft, orderQuantity, note).forEach { extra.addView(it) }
+        moreToggle.setOnCheckedChangeListener { _, checked ->
+            extra.visibility = if (checked) View.VISIBLE else View.GONE
+        }
+
+        label(box, "PRODUCT", 10, muted, true, 2)
+        box.addView(product)
+        label(box, "BRAND", 10, muted, true, 2)
+        box.addView(brand)
+        label(box, "STATUS", 10, muted, true, 2)
+        box.addView(status)
+        box.addView(moreToggle)
+        box.addView(extra)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Quick stock note")
+            .setView(box)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val name = product.text.toString().trim()
+                        if (name.isEmpty()) {
+                            product.error = "Enter a product name"
+                            product.requestFocus()
+                            return@setOnClickListener
+                        }
+                        val state = when (status.selectedItemPosition) {
+                            1 -> "OUT_OF_STOCK"
+                            2 -> "ORDERED"
+                            3 -> "IN_STOCK"
+                            else -> "LOW_STOCK"
+                        }
+                        PlannerStore.addStock(this, InventoryNote(
+                            UUID.randomUUID().toString(),
+                            brand.selectedItem.toString(),
+                            name,
+                            variant.text.toString().trim(),
+                            quantityLeft.text.toString().trim(),
+                            state,
+                            orderQuantity.text.toString().trim(),
+                            note.text.toString().trim()
+                        ))
+                        dialog.dismiss()
+                        render()
                     }
-                    PlannerStore.addStock(this, InventoryNote(
-                        UUID.randomUUID().toString(), brand.selectedItem.toString(), name,
-                        variant.text.toString().trim(), quantityLeft.text.toString().trim(), state,
-                        orderQuantity.text.toString().trim(), note.text.toString().trim()
-                    ))
-                    render()
-                } else Toast.makeText(this, "Enter a product name", Toast.LENGTH_SHORT).show()
-            }.show()
+                }
+                dialog.show()
+            }
     }
 
     private fun showAddDialog() {
